@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.svelte-kit/
+.env
+.env.*
+!.env.example
+api/src/generated/
+*.log
+api/.storage/
