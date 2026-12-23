@@ -91,6 +91,8 @@ sequenceDiagram
 
 **Someone pays twice for one order.** The second payment is saved and the order is flagged. A person decides, because giving money back isn't something to guess at.
 
+**Someone buys the same thing in two tabs.** Both orders count, they own it once, and the second order is flagged for a refund.
+
 **A creator takes a product down.** It leaves the shop. Everyone who bought it still has it.
 
 **A payout gets no answer.** The money stays set aside and we look the payout up by our own reference. We never send it again.

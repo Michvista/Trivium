@@ -151,6 +151,15 @@ describe('getting paid through Bachs', () => {
     expect(await t.db.entitlement.count()).toBe(1);
   });
 
+  it('flags a buyer who paid for the same product in two tabs', async () => {
+    const [one, two] = [await t.as(buyer).buy(product.id), await t.as(buyer).buy(product.id)];
+    for (const { body } of [one, two]) await t.world.payCheckout(checkoutOf(body));
+    await t.work();
+    const flags = await t.db.order.findMany({ where: { needsHuman: { contains: 'bought twice' } } });
+    expect(flags).toHaveLength(1);
+    expect((await t.as(buyer).get('/api/library')).body).toHaveLength(1);
+  });
+
   it('only a provider can mark an order paid', async () => {
     const { body } = await t.as(buyer).buy(product.id);
     await expect(t.db.$transaction((tx) => t.app.get(Orders).move(tx, body.id, 'PAID', 'someone said so'))).rejects.toThrow(

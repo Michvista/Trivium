@@ -8,3 +8,4 @@ build/
 api/src/generated/
 *.log
 api/.storage/
+!mini/.env.development

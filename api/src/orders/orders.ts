@@ -168,6 +168,11 @@ export class Orders {
     await this.db.$transaction(async (tx) => {
       const order = await this.lock(tx, orderId);
       if (order.state !== 'PAID') return;
+      // Two orders from two tabs, both paid. They keep the product, and a person refunds one.
+      const owned = await tx.entitlement.findFirst({
+        where: { userId: order.buyerId, productId: order.productId, revokedAt: null },
+      });
+      if (owned) await this.flag(tx, orderId, `bought twice, the other order is ${owned.orderId}`);
       await tx.entitlement.create({
         data: { orderId, userId: order.buyerId, productId: order.productId, grantedAt: this.clock.now() },
       });
