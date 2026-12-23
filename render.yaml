@@ -1,0 +1,56 @@
+# Sandbox only. Version 1 never holds a live key, and the API refuses to start with one.
+databases:
+  - name: trivium-db
+    plan: free
+services:
+  - type: keyvalue
+    name: trivium-redis
+    plan: free # no disk, which is fine: anything lost is found again by the 10-minute check
+    ipAllowList: []
+  - type: web
+    name: trivium-api
+    runtime: node
+    plan: free # sleeps when idle, and a sleeping API answers webhooks late
+    buildCommand: >-
+      cd mini && npm ci --include=dev && npm run build &&
+      cd ../api && npm ci --include=dev && npm run build
+    startCommand: cd api && npm run migrate && npm start
+    healthCheckPath: /health
+    envVars: &shared
+      - { key: NODE_VERSION, value: 22 }
+      - { key: DATABASE_URL, fromDatabase: { name: trivium-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: trivium-redis, property: connectionString } }
+      - { key: TRUST_PROXY, value: 2 }
+      - { key: JWT_SECRET, sync: false }
+      - { key: WEB_URL, sync: false }
+      - { key: API_URL, sync: false }
+      - { key: BACHS_API_KEY, sync: false }
+      - { key: BACHS_WEBHOOK_SECRET, sync: false }
+      - { key: TELEGRAM_BOT_TOKEN, sync: false }
+      - { key: TELEGRAM_WEBHOOK_SECRET, sync: false }
+      - { key: TELEGRAM_TEST_ENV, value: true }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: S3_BUCKET, sync: false }
+      - { key: S3_ENDPOINT, sync: false }
+      - { key: S3_ACCESS_KEY_ID, sync: false }
+      - { key: S3_SECRET_ACCESS_KEY, sync: false }
+  - type: worker
+    name: trivium-worker
+    runtime: node
+    plan: starter # Render has no free background workers
+    buildCommand: cd api && npm ci --include=dev && npm run build
+    startCommand: cd api && npm run start:worker
+    envVars: *shared
+  - type: web
+    name: trivium-web
+    runtime: node
+    plan: free
+    buildCommand: cd web && npm ci --include=dev && npm run build
+    startCommand: cd web && npm start
+    envVars:
+      - { key: NODE_VERSION, value: 22 }
+      - { key: API_URL, sync: false }
+      - { key: ORIGIN, sync: false }
+      - { key: ADDRESS_HEADER, value: x-forwarded-for }
+      - { key: XFF_DEPTH, value: 1 }
